@@ -1,0 +1,1909 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>ConectaMemória</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --primary: #8B1A1A;
+    --primary-light: #c0392b;
+    --accent: #3498db;
+    --bg: #f5f5f5;
+    --white: #ffffff;
+    --text: #333333;
+    --text-light: #666666;
+    --border: #e0e0e0;
+    --success: #27ae60;
+    --shadow: 0 2px 12px rgba(0,0,0,0.12);
+  }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #e8e8e8;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .phone-frame {
+    width: 390px;
+    height: 844px;
+    background: var(--bg);
+    border-radius: 40px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  .screen {
+    display: none;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+  }
+  .screen.active { display: flex; }
+
+  /* TOP BAR */
+  .topbar {
+    background: var(--white);
+    padding: 16px 20px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    flex-shrink: 0;
+    z-index: 10;
+  }
+  .topbar-logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 17px;
+    color: var(--primary);
+  }
+  .topbar-logo span { font-size: 22px; }
+  .topbar-icons { display: flex; gap: 14px; }
+  .icon-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 20px;
+    color: var(--text);
+    padding: 4px;
+    border-radius: 50%;
+    transition: background 0.2s;
+  }
+  .icon-btn:hover { background: var(--bg); }
+  .back-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 20px;
+    color: var(--primary);
+    font-weight: bold;
+    padding: 4px 8px;
+  }
+
+  /* SCROLL CONTENT */
+  .scroll-content {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .scroll-content::-webkit-scrollbar { width: 4px; }
+  .scroll-content::-webkit-scrollbar-thumb { background: #ccc; border-radius: 2px; }
+
+  /* BOTTOM NAV */
+  .bottom-nav {
+    background: var(--white);
+    display: flex;
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 0 8px;
+    cursor: pointer;
+    color: var(--text-light);
+    font-size: 10px;
+    gap: 3px;
+    border: none;
+    background: none;
+    transition: color 0.2s;
+  }
+  .nav-item .nav-icon { font-size: 20px; }
+  .nav-item.active { color: var(--primary); }
+  .nav-item:hover { color: var(--primary); }
+
+  /* SEARCH BAR */
+  .search-bar {
+    padding: 12px 16px;
+    background: var(--white);
+    flex-shrink: 0;
+  }
+  .search-input-wrap {
+    display: flex;
+    align-items: center;
+    background: var(--bg);
+    border-radius: 12px;
+    padding: 10px 14px;
+    gap: 8px;
+    border: 1.5px solid transparent;
+    transition: border-color 0.2s;
+  }
+  .search-input-wrap:focus-within { border-color: var(--primary); }
+  .search-input-wrap input {
+    border: none;
+    background: none;
+    flex: 1;
+    font-size: 14px;
+    color: var(--text);
+    outline: none;
+  }
+  .search-input-wrap input::placeholder { color: #aaa; }
+
+  /* MAP */
+  .map-container {
+    position: relative;
+    height: 240px;
+    flex-shrink: 0;
+    overflow: hidden;
+    background: #d4e9c7;
+  }
+  .map-bg {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #c8e6c9 0%, #a5d6a7 30%, #b2dfdb 60%, #c8e6c9 100%);
+    position: relative;
+  }
+  /* Streets */
+  .street {
+    position: absolute;
+    background: #e8e0d0;
+  }
+  .street.h { height: 10px; width: 100%; }
+  .street.v { width: 10px; height: 100%; }
+  .marker {
+    position: absolute;
+    width: 38px;
+    height: 38px;
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    cursor: pointer;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .marker:hover { transform: rotate(-45deg) scale(1.15); box-shadow: 0 5px 14px rgba(0,0,0,0.3); }
+  .marker .marker-icon {
+    transform: rotate(45deg);
+    font-size: 16px;
+  }
+  .marker.orange { background: #e67e22; }
+  .marker.blue { background: #3498db; }
+  .marker.green { background: #27ae60; }
+  .marker.purple { background: #9b59b6; }
+  .marker.red { background: var(--primary); }
+  .map-label {
+    position: absolute;
+    background: rgba(255,255,255,0.9);
+    padding: 3px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  /* SECTION */
+  .section { padding: 16px 16px 8px; }
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .section-title { font-size: 16px; font-weight: 700; color: var(--text); }
+  .see-all {
+    font-size: 13px;
+    color: var(--primary);
+    cursor: pointer;
+    background: none;
+    border: none;
+    font-weight: 600;
+  }
+
+  /* TRAIL CARDS HORIZONTAL */
+  .trails-scroll {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding: 0 16px 12px;
+    scrollbar-width: none;
+  }
+  .trails-scroll::-webkit-scrollbar { display: none; }
+  .trail-card {
+    flex-shrink: 0;
+    width: 150px;
+    background: var(--white);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+  .trail-card:hover { transform: translateY(-3px); }
+  .trail-card-img {
+    width: 100%;
+    height: 90px;
+    object-fit: cover;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+  }
+  .trail-card-info { padding: 8px 10px; }
+  .trail-card-name { font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+  .trail-card-meta { font-size: 11px; color: var(--text-light); display: flex; gap: 6px; align-items: center; }
+
+  /* CHIPS */
+  .chips-scroll {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 0 16px 8px;
+    scrollbar-width: none;
+  }
+  .chips-scroll::-webkit-scrollbar { display: none; }
+  .chip {
+    flex-shrink: 0;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1.5px solid var(--border);
+    background: var(--white);
+    color: var(--text-light);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .chip.active, .chip:hover { background: var(--primary); color: var(--white); border-color: var(--primary); }
+
+  /* ===== SCREEN: MAP FULL ===== */
+  #screen-map .map-container { height: 100%; }
+  .map-full { height: 100%; position: relative; }
+  #screen-map .search-bar { position: absolute; top: 60px; left: 0; right: 0; z-index: 5; background: transparent; }
+  #screen-map .search-input-wrap { background: var(--white); box-shadow: var(--shadow); }
+
+  /* ===== SCREEN: DETAIL ===== */
+  .detail-hero {
+    width: 100%;
+    height: 200px;
+    background: linear-gradient(135deg, #c8e6c9, #a5c8e1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 60px;
+    flex-shrink: 0;
+  }
+  .detail-content { padding: 20px 16px; }
+  .detail-title { font-size: 22px; font-weight: 800; color: var(--text); margin-bottom: 6px; }
+  .detail-subtitle { font-size: 13px; color: var(--text-light); margin-bottom: 16px; display: flex; gap: 8px; }
+  .detail-desc { font-size: 14px; color: var(--text); line-height: 1.6; margin-bottom: 16px; }
+  .media-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .media-tab {
+    flex: 1;
+    padding: 10px 8px;
+    background: var(--white);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    text-align: center;
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--text-light);
+    transition: all 0.2s;
+  }
+  .media-tab:hover, .media-tab.active { border-color: var(--primary); color: var(--primary); background: #fff5f5; }
+  .media-tab .tab-icon { font-size: 20px; display: block; margin-bottom: 3px; }
+  .action-buttons { display: flex; gap: 8px; margin-bottom: 20px; }
+  .btn {
+    padding: 11px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-primary { background: var(--primary); color: var(--white); flex: 1; justify-content: center; }
+  .btn-primary:hover { background: var(--primary-light); }
+  .btn-outline { background: var(--white); color: var(--text); border: 1.5px solid var(--border); flex: 1; justify-content: center; }
+  .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+  .btn-accent { background: var(--accent); color: var(--white); flex: 1; justify-content: center; }
+  .btn-success { background: var(--success); color: var(--white); }
+  .stories-section h3 { font-size: 15px; font-weight: 700; margin-bottom: 12px; }
+  .story-card {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    border: 1px solid var(--border);
+  }
+  .story-author { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 14px; font-weight: 700; flex-shrink: 0;
+  }
+  .author-info .name { font-size: 13px; font-weight: 600; }
+  .author-info .time { font-size: 11px; color: var(--text-light); }
+  .story-text { font-size: 13px; color: var(--text); line-height: 1.5; }
+  .add-comment {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    align-items: center;
+  }
+  .add-comment input {
+    flex: 1;
+    padding: 10px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 20px;
+    font-size: 13px;
+    outline: none;
+  }
+  .add-comment input:focus { border-color: var(--primary); }
+  .add-comment button {
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 36px; height: 36px;
+    cursor: pointer;
+    font-size: 16px;
+  }
+
+  /* ===== SCREEN: TRAILS LIST ===== */
+  .trail-list-card {
+    background: var(--white);
+    border-radius: 14px;
+    overflow: hidden;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: transform 0.2s;
+    display: flex;
+  }
+  .trail-list-card:hover { transform: translateY(-2px); }
+  .trail-list-emoji {
+    width: 80px; flex-shrink: 0;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px;
+  }
+  .trail-list-info { padding: 12px 14px; flex: 1; }
+  .trail-list-name { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+  .trail-list-desc { font-size: 12px; color: var(--text-light); margin-bottom: 8px; line-height: 1.4; }
+  .trail-list-meta { display: flex; gap: 10px; font-size: 11px; color: var(--text-light); }
+  .tag {
+    display: inline-flex; align-items: center; gap: 3px;
+    background: #f0f0f0; padding: 3px 8px; border-radius: 8px;
+    font-size: 11px; color: var(--text-light);
+  }
+
+  /* ===== SCREEN: CREATE TRAIL ===== */
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px; display: block; }
+  .form-input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-size: 14px;
+    color: var(--text);
+    outline: none;
+    font-family: inherit;
+    transition: border-color 0.2s;
+  }
+  .form-input:focus { border-color: var(--primary); }
+  textarea.form-input { resize: none; height: 80px; }
+  .selected-items { margin-top: 8px; }
+  .selected-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 8px;
+  }
+  .selected-item-emoji { font-size: 24px; width: 36px; text-align: center; }
+  .selected-item-name { flex: 1; font-size: 13px; font-weight: 600; }
+  .drag-handle { color: #ccc; cursor: grab; font-size: 18px; }
+  .remove-item {
+    background: none; border: none; color: #e74c3c;
+    cursor: pointer; font-size: 18px; padding: 2px;
+  }
+  .btn-full { width: 100%; padding: 14px; border-radius: 12px; font-size: 15px; justify-content: center; }
+  .btn-row { display: flex; gap: 10px; }
+
+  /* ===== SCREEN: QUIZ ===== */
+  .quiz-header { padding: 16px; background: var(--white); border-bottom: 1px solid var(--border); }
+  .progress-bar-wrap { background: var(--border); border-radius: 4px; height: 6px; margin-bottom: 8px; }
+  .progress-bar-fill { height: 100%; border-radius: 4px; background: var(--primary); transition: width 0.4s; }
+  .quiz-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-light); }
+  .score-badge {
+    background: #fff3cd; color: #856404; padding: 3px 10px;
+    border-radius: 12px; font-weight: 700; font-size: 12px;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .quiz-body { padding: 20px 16px; }
+  .quiz-question { font-size: 17px; font-weight: 700; color: var(--text); margin-bottom: 24px; line-height: 1.5; }
+  .quiz-option {
+    padding: 14px 16px;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: all 0.2s;
+    background: var(--white);
+  }
+  .quiz-option:hover:not(.disabled) { border-color: var(--primary); background: #fff5f5; }
+  .quiz-option.correct { border-color: var(--success); background: #f0fff4; color: var(--success); }
+  .quiz-option.wrong { border-color: #e74c3c; background: #fff5f5; color: #e74c3c; }
+  .quiz-option.disabled { cursor: default; }
+  .option-letter {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 13px; flex-shrink: 0;
+    transition: all 0.2s;
+  }
+  .quiz-option.correct .option-letter { background: var(--success); color: white; }
+  .quiz-option.wrong .option-letter { background: #e74c3c; color: white; }
+  .quiz-feedback {
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 14px;
+    margin-top: 10px;
+    display: none;
+  }
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.correct { background: #d4edda; color: #155724; }
+  .quiz-feedback.wrong { background: #f8d7da; color: #721c24; }
+
+  /* ===== SCREEN: SUBMIT STORY ===== */
+  .tab-switch {
+    display: flex;
+    background: var(--bg);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 20px;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 10px;
+    border-radius: 8px;
+    border: none;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    background: none;
+    color: var(--text-light);
+    transition: all 0.2s;
+  }
+  .tab-btn.active { background: var(--white); color: var(--primary); box-shadow: var(--shadow); }
+  .audio-recorder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 24px 16px;
+    background: var(--white);
+    border-radius: 16px;
+    margin-bottom: 16px;
+  }
+  .audio-waveform {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    height: 40px;
+  }
+  .wave-bar {
+    width: 4px;
+    background: #ddd;
+    border-radius: 2px;
+    animation: wave 0.8s ease-in-out infinite alternate;
+  }
+  .wave-bar.active { background: var(--primary); }
+  @keyframes wave {
+    from { height: 6px; }
+    to { height: 36px; }
+  }
+  .record-btn {
+    width: 70px; height: 70px;
+    border-radius: 50%;
+    background: var(--primary);
+    border: none;
+    cursor: pointer;
+    font-size: 28px;
+    color: white;
+    box-shadow: 0 4px 16px rgba(139,26,26,0.4);
+    transition: transform 0.2s;
+  }
+  .record-btn:hover { transform: scale(1.08); }
+  .record-btn.recording { background: #c0392b; animation: pulse 1s infinite; }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(192,57,43,0.5); }
+    70% { box-shadow: 0 0 0 16px rgba(192,57,43,0); }
+    100% { box-shadow: 0 0 0 0 rgba(192,57,43,0); }
+  }
+  .record-time { font-size: 24px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+
+  /* ===== SCREEN: PROFILE ===== */
+  .profile-header {
+    background: var(--primary);
+    padding: 30px 20px 24px;
+    text-align: center;
+    color: white;
+  }
+  .profile-avatar {
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.25);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px;
+    margin: 0 auto 12px;
+    border: 3px solid rgba(255,255,255,0.5);
+  }
+  .profile-name { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+  .profile-type { font-size: 13px; opacity: 0.8; }
+  .stats-row {
+    display: flex;
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
+  }
+  .stat-item {
+    flex: 1;
+    text-align: center;
+    padding: 14px 8px;
+    border-right: 1px solid var(--border);
+  }
+  .stat-item:last-child { border-right: none; }
+  .stat-number { font-size: 20px; font-weight: 800; color: var(--primary); }
+  .stat-label { font-size: 11px; color: var(--text-light); margin-top: 2px; }
+  .achievements-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    padding: 16px;
+  }
+  .achievement {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 10px 6px;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+  .achievement-icon { font-size: 24px; margin-bottom: 4px; }
+  .achievement-name { font-size: 10px; color: var(--text-light); line-height: 1.2; }
+  .menu-item {
+    display: flex;
+    align-items: center;
+    padding: 14px 16px;
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    gap: 12px;
+    transition: background 0.15s;
+  }
+  .menu-item:hover { background: var(--bg); }
+  .menu-item-icon { font-size: 20px; width: 30px; text-align: center; }
+  .menu-item-text { flex: 1; font-size: 14px; color: var(--text); }
+  .menu-item-arrow { color: #ccc; font-size: 16px; }
+
+  /* ===== SCREEN: QUIZ RESULT ===== */
+  .result-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 24px;
+    text-align: center;
+    gap: 16px;
+  }
+  .result-emoji { font-size: 72px; }
+  .result-title { font-size: 24px; font-weight: 800; color: var(--text); }
+  .result-score { font-size: 48px; font-weight: 900; color: var(--primary); }
+  .result-desc { font-size: 15px; color: var(--text-light); line-height: 1.6; max-width: 280px; }
+
+  /* TOAST */
+  .toast {
+    position: absolute;
+    bottom: 100px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #333;
+    color: white;
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 13px;
+    opacity: 0;
+    transition: all 0.3s;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* MODAL */
+  .modal-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: none;
+    align-items: flex-end;
+    z-index: 50;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal-sheet {
+    background: var(--white);
+    border-radius: 20px 20px 0 0;
+    width: 100%;
+    padding: 20px;
+    max-height: 80%;
+    overflow-y: auto;
+  }
+  .modal-handle {
+    width: 40px; height: 4px;
+    background: #ddd; border-radius: 2px;
+    margin: 0 auto 16px;
+  }
+  .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 16px; }
+  .content-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px; border-radius: 10px; cursor: pointer;
+    transition: background 0.2s;
+  }
+  .content-item:hover { background: var(--bg); }
+  .content-item input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--primary); }
+  .content-item-emoji { font-size: 24px; }
+  .content-item-info { flex: 1; }
+  .content-item-name { font-size: 14px; font-weight: 600; }
+  .content-item-type { font-size: 11px; color: var(--text-light); }
+
+  /* FILTER BAR */
+  .filter-bar {
+    display: flex; gap: 8px; padding: 10px 16px;
+    overflow-x: auto; scrollbar-width: none; flex-shrink: 0;
+    background: var(--white); border-bottom: 1px solid var(--border);
+  }
+  .filter-bar::-webkit-scrollbar { display: none; }
+  .filter-chip {
+    flex-shrink: 0; padding: 6px 14px; border-radius: 20px;
+    font-size: 12px; font-weight: 600;
+    border: 1.5px solid var(--border); background: var(--white);
+    color: var(--text-light); cursor: pointer; transition: all 0.2s;
+  }
+  .filter-chip.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+  /* SEARCH RESULTS */
+  .search-result-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px; background: var(--white);
+    border-bottom: 1px solid var(--border); cursor: pointer;
+    transition: background 0.15s;
+  }
+  .search-result-item:hover { background: var(--bg); }
+  .search-result-emoji { font-size: 28px; width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; background: var(--bg); border-radius: 10px; }
+  .search-result-info { flex: 1; }
+  .search-result-name { font-size: 14px; font-weight: 600; color: var(--text); }
+  .search-result-type { font-size: 11px; color: var(--text-light); }
+
+  /* NOTIFICATIONS DOT */
+  .notif-dot {
+    position: absolute; top: 2px; right: 2px;
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #e74c3c;
+  }
+</style>
+</head>
+<body>
+
+<div class="phone-frame" id="app">
+
+  <!-- ========== SCREEN: HOME ========== -->
+  <div class="screen active" id="screen-home">
+    <div class="topbar">
+      <div class="topbar-logo"><span>🧠</span> ConectaMemória</div>
+      <div class="topbar-icons">
+        <button class="icon-btn" style="position:relative" onclick="showToast('Nenhuma notificação nova')">
+          🔔<span class="notif-dot"></span>
+        </button>
+        <button class="icon-btn" onclick="navigate('screen-profile')">👤</button>
+      </div>
+    </div>
+    <div class="scroll-content">
+      <div class="search-bar">
+        <div class="search-input-wrap" onclick="navigate('screen-search')">
+          <span>🔍</span>
+          <input type="text" placeholder="Buscar locais ou memórias..." readonly>
+        </div>
+      </div>
+      <div class="chips-scroll">
+        <div class="chip active">Todos</div>
+        <div class="chip">Histórico</div>
+        <div class="chip">Cultural</div>
+        <div class="chip">Arquitetura</div>
+        <div class="chip">Arte</div>
+        <div class="chip">Natural</div>
+      </div>
+      <div class="map-container" onclick="">
+        <div class="map-bg" id="home-map">
+          <div class="street h" style="top:30%; background:#e8e0d0;"></div>
+          <div class="street h" style="top:55%; background:#e8e0d0;"></div>
+          <div class="street h" style="top:75%; background:#e8e0d0;"></div>
+          <div class="street v" style="left:25%; background:#e8e0d0;"></div>
+          <div class="street v" style="left:55%; background:#e8e0d0;"></div>
+          <div class="street v" style="left:75%; background:#e8e0d0;"></div>
+          <div class="marker orange" style="top:14%;left:48%" onclick="openDetail(0)">
+            <span class="marker-icon">📷</span>
+          </div>
+          <div class="marker blue" style="top:8%;left:18%" onclick="openDetail(1)">
+            <span class="marker-icon">📚</span>
+          </div>
+          <div class="marker green" style="top:34%;left:60%" onclick="openDetail(2)">
+            <span class="marker-icon">🏛️</span>
+          </div>
+          <div class="marker purple" style="top:48%;left:30%" onclick="openDetail(3)">
+            <span class="marker-icon">⭐</span>
+          </div>
+          <div class="marker red" style="top:55%;left:70%" onclick="openDetail(4)">
+            <span class="marker-icon">🎭</span>
+          </div>
+          <div class="map-label" style="top:12%;left:52%">Estação da Luz</div>
+          <div class="map-label" style="top:6%;left:22%">Museu do Ipiranga</div>
+          <div class="map-label" style="top:38%;left:42%">Pinacoteca</div>
+          <div class="btn" style="position:absolute;bottom:10px;right:10px;background:white;color:var(--primary);box-shadow:var(--shadow);padding:8px 14px;border-radius:20px;font-size:12px;cursor:pointer" onclick="navigate('screen-map')">🗺️ Mapa completo</div>
+        </div>
+      </div>
+      <div class="section">
+        <div class="section-header">
+          <span class="section-title">Trilhas Sugeridas</span>
+          <button class="see-all" onclick="navigate('screen-trails')">Ver todas ›</button>
+        </div>
+      </div>
+      <div class="trails-scroll">
+        <div class="trail-card" onclick="openTrailDetail(0)">
+          <div class="trail-card-img" style="background:linear-gradient(135deg,#8B1A1A,#c0392b)">🏛️</div>
+          <div class="trail-card-info">
+            <div class="trail-card-name">Centro Histórico</div>
+            <div class="trail-card-meta">📍 5 paradas · 2,1 km</div>
+          </div>
+        </div>
+        <div class="trail-card" onclick="openTrailDetail(1)">
+          <div class="trail-card-img" style="background:linear-gradient(135deg,#27ae60,#2ecc71)">🌿</div>
+          <div class="trail-card-info">
+            <div class="trail-card-name">Parques e Memórias</div>
+            <div class="trail-card-meta">📍 4 paradas · 3,4 km</div>
+          </div>
+        </div>
+        <div class="trail-card" onclick="openTrailDetail(2)">
+          <div class="trail-card-img" style="background:linear-gradient(135deg,#2c3e50,#3498db)">⚔️</div>
+          <div class="trail-card-info">
+            <div class="trail-card-name">Museu da Guerra</div>
+            <div class="trail-card-meta">📍 3 paradas · 1,8 km</div>
+          </div>
+        </div>
+        <div class="trail-card" onclick="openTrailDetail(3)">
+          <div class="trail-card-img" style="background:linear-gradient(135deg,#9b59b6,#8e44ad)">🎨</div>
+          <div class="trail-card-info">
+            <div class="trail-card-name">Arte & Cultura</div>
+            <div class="trail-card-meta">📍 6 paradas · 2,8 km</div>
+          </div>
+        </div>
+      </div>
+      <div class="section">
+        <div class="section-header">
+          <span class="section-title">Recentemente Adicionado</span>
+        </div>
+        <div class="search-result-item" onclick="openDetail(0)" style="border-radius:12px;margin-bottom:8px;border:1px solid var(--border)">
+          <div class="search-result-emoji">🚂</div>
+          <div class="search-result-info">
+            <div class="search-result-name">Estação da Luz</div>
+            <div class="search-result-type">📷 15 fotos · 🎵 3 áudios · 📄 2 documentos</div>
+          </div>
+        </div>
+        <div class="search-result-item" onclick="openDetail(2)" style="border-radius:12px;margin-bottom:8px;border:1px solid var(--border)">
+          <div class="search-result-emoji">🎨</div>
+          <div class="search-result-info">
+            <div class="search-result-name">Pinacoteca do Estado</div>
+            <div class="search-result-type">🖼️ 8 obras · 📄 5 documentos</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <button class="nav-item active" onclick="navigate('screen-home')"><span class="nav-icon">🏠</span>Início</button>
+      <button class="nav-item" onclick="navigate('screen-map')"><span class="nav-icon">🗺️</span>Mapa</button>
+      <button class="nav-item" onclick="navigate('screen-trails')"><span class="nav-icon">🥾</span>Trilhas</button>
+      <button class="nav-item" onclick="navigate('screen-submit')"><span class="nav-icon">➕</span>Relato</button>
+      <button class="nav-item" onclick="navigate('screen-profile')"><span class="nav-icon">👤</span>Perfil</button>
+    </div>
+  </div>
+
+  <!-- ========== SCREEN: MAP FULL ========== -->
+  <div class="screen" id="screen-map">
+    <div class="topbar">
+      <div class="topbar-logo"><span>🗺️</span> Mapa Interativo</div>
+      <div class="topbar-icons">
+        <button class="icon-btn" onclick="showToast('Filtros: todos os locais')">🔧</button>
+      </div>
+    </div>
+    <div class="filter-bar">
+      <div class="filter-chip active" onclick="filterMap(this,'todos')">Todos</div>
+      <div class="filter-chip" onclick="filterMap(this,'fotos')">📷 Fotos</div>
+      <div class="filter-chip" onclick="filterMap(this,'audio')">🎵 Áudios</div>
+      <div class="filter-chip" onclick="filterMap(this,'docs')">📄 Docs</div>
+      <div class="filter-chip" onclick="filterMap(this,'videos')">🎬 Vídeos</div>
+    </div>
+    <div class="map-container" style="flex:1;height:auto">
+      <div class="map-bg" style="height:100%">
+        <div class="street h" style="top:20%;background:#e8e0d0;"></div>
+        <div class="street h" style="top:40%;background:#e8e0d0;"></div>
+        <div class="street h" style="top:60%;background:#e8e0d0;"></div>
+        <div class="street h" style="top:80%;background:#e8e0d0;"></div>
+        <div class="street v" style="left:20%;background:#e8e0d0;"></div>
+        <div class="street v" style="left:40%;background:#e8e0d0;"></div>
+        <div class="street v" style="left:60%;background:#e8e0d0;"></div>
+        <div class="street v" style="left:80%;background:#e8e0d0;"></div>
+        <div class="marker orange" style="top:8%;left:42%" onclick="openDetail(0)"><span class="marker-icon">📷</span></div>
+        <div class="map-label" style="top:6%;left:47%">Estação da Luz</div>
+        <div class="marker blue" style="top:18%;left:12%" onclick="openDetail(1)"><span class="marker-icon">📚</span></div>
+        <div class="map-label" style="top:16%;left:17%">Museu Ipiranga</div>
+        <div class="marker green" style="top:32%;left:58%" onclick="openDetail(2)"><span class="marker-icon">🏛️</span></div>
+        <div class="map-label" style="top:30%;left:40%">Pinacoteca</div>
+        <div class="marker purple" style="top:46%;left:26%" onclick="openDetail(3)"><span class="marker-icon">⭐</span></div>
+        <div class="map-label" style="top:44%;left:31%">Largo São Bento</div>
+        <div class="marker red" style="top:56%;left:68%" onclick="openDetail(4)"><span class="marker-icon">🎭</span></div>
+        <div class="map-label" style="top:54%;left:50%">Teatro Municipal</div>
+        <div class="marker orange" style="top:68%;left:18%" onclick="openDetail(5)"><span class="marker-icon">📷</span></div>
+        <div class="map-label" style="top:66%;left:23%">Casa das Rosas</div>
+        <div class="marker blue" style="top:75%;left:50%" onclick="openDetail(0)"><span class="marker-icon">📚</span></div>
+        <div class="map-label" style="top:73%;left:55%">Museu da Língua</div>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <button class="nav-item" onclick="navigate('screen-home')"><span class="nav-icon">🏠</span>Início</button>
+      <button class="nav-item active" onclick="navigate('screen-map')"><span class="nav-icon">🗺️</span>Mapa</button>
+      <button class="nav-item" onclick="navigate('screen-trails')"><span class="nav-icon">🥾</span>Trilhas</button>
+      <button class="nav-item" onclick="navigate('screen-submit')"><span class="nav-icon">➕</span>Relato</button>
+      <button class="nav-item" onclick="navigate('screen-profile')"><span class="nav-icon">👤</span>Perfil</button>
+    </div>
+  </div>
+
+  <!-- ========== SCREEN: DETAIL ========== -->
+  <div class="screen" id="screen-detail">
+    <div class="topbar">
+      <button class="back-btn" id="detail-back" onclick="goBack()">← Voltar</button>
+      <div class="topbar-icons">
+        <button class="icon-btn" onclick="showToast('Link copiado!')">🔗</button>
+        <button class="icon-btn" onclick="showToast('Salvo nos favoritos!')">❤️</button>
+      </div>
+    </div>
+    <div class="scroll-content">
+      <div class="detail-hero" id="detail-hero">🚂</div>
+      <div class="detail-content">
+        <div class="detail-title" id="detail-title">Estação da Luz</div>
+        <div class="detail-subtitle" id="detail-subtitle">
+          <span>📍 Luz, São Paulo</span>
+          <span>🏛️ Histórico</span>
+        </div>
+        <div class="detail-desc" id="detail-desc">
+          Inaugurada em 1901, a Estação da Luz é um dos mais importantes marcos arquitetônicos de São Paulo.
+          Construída em ferro e tijolinho inglês, serviu como principal terminal ferroviário da cidade por décadas.
+        </div>
+        <div class="media-tabs">
+          <div class="media-tab active" onclick="selectMediaTab(this,'fotos')">
+            <span class="tab-icon">📷</span>15 Fotos
+          </div>
+          <div class="media-tab" onclick="selectMediaTab(this,'audio')">
+            <span class="tab-icon">🎵</span>3 Áudios
+          </div>
+          <div class="media-tab" onclick="selectMediaTab(this,'docs')">
+            <span class="tab-icon">📄</span>2 Docs
+          </div>
+          <div class="media-tab" onclick="selectMediaTab(this,'video')">
+            <span class="tab-icon">🎬</span>1 Vídeo
+          </div>
+        </div>
+        <div id="media-preview" style="background:var(--white);border-radius:12px;padding:20px;text-align:center;margin-bottom:16px;border:1px solid var(--border)">
+          <div style="font-size:40px;margin-bottom:8px">📷</div>
+          <div style="font-size:13px;color:var(--text-light)">15 fotografias históricas disponíveis</div>
+          <div style="display:flex;gap:6px;margin-top:12px;justify-content:center">
+            <div style="width:60px;height:60px;border-radius:8px;background:linear-gradient(135deg,#667eea,#764ba2);display:flex;align-items:center;justify-content:center;font-size:24px">🚂</div>
+            <div style="width:60px;height:60px;border-radius:8px;background:linear-gradient(135deg,#f093fb,#f5576c);display:flex;align-items:center;justify-content:center;font-size:24px">🏛️</div>
+            <div style="width:60px;height:60px;border-radius:8px;background:linear-gradient(135deg,#4facfe,#00f2fe);display:flex;align-items:center;justify-content:center;font-size:24px">🕰️</div>
+            <div style="width:60px;height:60px;border-radius:8px;background:linear-gradient(135deg,#43e97b,#38f9d7);display:flex;align-items:center;justify-content:center;font-size:24px">🚉</div>
+            <div style="width:60px;height:60px;border-radius:8px;background:#f0f0f0;display:flex;align-items:center;justify-content:center;font-size:13px;color:#aaa">+11</div>
+          </div>
+        </div>
+        <div class="action-buttons">
+          <button class="btn btn-primary" onclick="addToTrailModal()">➕ Adicionar à Trilha</button>
+          <button class="btn btn-outline" onclick="showToast('Comentário aberto')">💬 Comentar</button>
+          <button class="btn btn-outline" onclick="showToast('Compartilhado!')">↗️</button>
+        </div>
+        <div class="stories-section">
+          <h3>Relatos da Comunidade</h3>
+          <div class="story-card">
+            <div class="story-author">
+              <div class="avatar">R</div>
+              <div class="author-info">
+                <div class="name">Rafael Souza</div>
+                <div class="time">2 horas atrás</div>
+              </div>
+            </div>
+            <div class="story-text">Visitei a Estação da Luz no mês passado e os detalhes arquitetônicos realmente me impressionaram! O relógio central é um espetáculo.</div>
+          </div>
+          <div class="story-card">
+            <div class="story-author">
+              <div class="avatar" style="background:linear-gradient(135deg,#f093fb,#f5576c)">M</div>
+              <div class="author-info">
+                <div class="name">Maria Helena</div>
+                <div class="time">1 dia atrás</div>
+              </div>
+            </div>
+            <div class="story-text">Minha avó conta que pegava o trem aqui nos anos 50 para visitar parentes em Santos. Uma memória muito especial da família.</div>
+          </div>
+          <div class="story-card">
+            <div class="story-author">
+              <div class="avatar" style="background:linear-gradient(135deg,#43e97b,#38f9d7);color:#155724">C</div>
+              <div class="author-info">
+                <div class="name">Carlos Eduardo</div>
+                <div class="time">3 dias atrás</div>
+              </div>
+            </div>
+            <div class="story-text">Pesquisando para o meu TCC sobre arquitetura ferroviária brasileira. A Estação da Luz é um exemplar único do estilo vitoriano no Brasil.</div>
+          </div>
+          <div class="add-comment">
+            <div class="avatar" style="width:36px;height:36px;font-size:16px">V</div>
+            <input type="text" id="comment-input" placeholder="Adicione seu relato..." />
+            <button onclick="addComment()">→</button>
+          </div>
+        </div>
+        <div style="height:20px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SCREEN: TRAILS LIST ========== -->
+  <div class="screen" id="screen-trails">
+    <div class="topbar">
+      <div class="topbar-logo"><span>🥾</span> Trilhas Históricas</div>
+      <div class="topbar-icons">
+        <button class="icon-btn" onclick="navigate('screen-create-trail')">➕</button>
+      </div>
+    </div>
+    <div class="search-bar">
+      <div class="search-input-wrap" onclick="navigate('screen-search')">
+        <span>🔍</span>
+        <input type="text" placeholder="Buscar trilhas..." readonly>
+      </div>
+    </div>
+    <div class="filter-bar">
+      <div class="filter-chip active">Todas</div>
+      <div class="filter-chip">Histórico</div>
+      <div class="filter-chip">Cultural</div>
+      <div class="filter-chip">Natural</div>
+      <div class="filter-chip">Minhas</div>
+    </div>
+    <div class="scroll-content">
+      <div style="padding:12px 16px">
+        <div class="trail-list-card" onclick="openTrailDetail(0)">
+          <div class="trail-list-emoji" style="background:linear-gradient(135deg,#8B1A1A,#c0392b)">🏛️</div>
+          <div class="trail-list-info">
+            <div class="trail-list-name">Centro Histórico de São Paulo</div>
+            <div class="trail-list-desc">Explore os marcos históricos do coração da cidade, da Sé ao Anhangabaú.</div>
+            <div class="trail-list-meta">
+              <span class="tag">📍 5 paradas</span>
+              <span class="tag">⏱️ ~2h</span>
+              <span class="tag">🥾 2,1 km</span>
+            </div>
+          </div>
+        </div>
+        <div class="trail-list-card" onclick="openTrailDetail(1)">
+          <div class="trail-list-emoji" style="background:linear-gradient(135deg,#27ae60,#2ecc71)">🌿</div>
+          <div class="trail-list-info">
+            <div class="trail-list-name">Parques e Memórias Verdes</div>
+            <div class="trail-list-desc">Uma jornada pelos parques históricos e sua importância cultural.</div>
+            <div class="trail-list-meta">
+              <span class="tag">📍 4 paradas</span>
+              <span class="tag">⏱️ ~1h30</span>
+              <span class="tag">🥾 3,4 km</span>
+            </div>
+          </div>
+        </div>
+        <div class="trail-list-card" onclick="openTrailDetail(2)">
+          <div class="trail-list-emoji" style="background:linear-gradient(135deg,#2c3e50,#3498db)">⚔️</div>
+          <div class="trail-list-info">
+            <div class="trail-list-name">Museu da Guerra</div>
+            <div class="trail-list-desc">Registros e memórias dos conflitos que moldaram o Brasil moderno.</div>
+            <div class="trail-list-meta">
+              <span class="tag">📍 3 paradas</span>
+              <span class="tag">⏱️ ~1h</span>
+              <span class="tag">🥾 1,8 km</span>
+            </div>
+          </div>
+        </div>
+        <div class="trail-list-card" onclick="openTrailDetail(3)">
+          <div class="trail-list-emoji" style="background:linear-gradient(135deg,#9b59b6,#8e44ad)">🎨</div>
+          <div class="trail-list-info">
+            <div class="trail-list-name">Arte & Cultura Paulistana</div>
+            <div class="trail-list-desc">Das primeiras galerias ao modernismo — a história da arte em SP.</div>
+            <div class="trail-list-meta">
+              <span class="tag">📍 6 paradas</span>
+              <span class="tag">⏱️ ~3h</span>
+              <span class="tag">🥾 2,8 km</span>
+            </div>
+          </div>
+        </div>
+        <div class="trail-list-card" onclick="openTrailDetail(0)">
+          <div class="trail-list-emoji" style="background:linear-gradient(135deg,#e67e22,#f39c12)">⛪</div>
+          <div class="trail-list-info">
+            <div class="trail-list-name">Igrejas e Templos Históricos</div>
+            <div class="trail-list-desc">A fé e a arquitetura religiosa que marcaram o desenvolvimento da cidade.</div>
+            <div class="trail-list-meta">
+              <span class="tag">📍 7 paradas</span>
+              <span class="tag">⏱️ ~2h30</span>
+              <span class="tag">🥾 3,1 km</span>
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="navigate('screen-create-trail')" style="margin-top:4px">
+          ➕ Criar Nova Trilha
+        </button>
+        <div style="height:12px"></div>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <button class="nav-item" onclick="navigate('screen-home')"><span class="nav-icon">🏠</span>Início</button>
+      <button class="nav-item" onclick="navigate('screen-map')"><span class="nav-icon">🗺️</span>Mapa</button>
+      <button class="nav-item active" onclick="navigate('screen-trails')"><span class="nav-icon">🥾</span>Trilhas</button>
+      <button class="nav-item" onclick="navigate('screen-submit')"><span class="nav-icon">➕</span>Relato</button>
+      <button class="nav-item" onclick="navigate('screen-profile')"><span class="nav-icon">👤</span>Perfil</button>
+    </div>
+  </div>
+
+  <!-- ========== SCREEN: TRAIL DETAIL ========== -->
+  <div class="screen" id="screen-trail-detail">
+    <div class="topbar">
+      <button class="back-btn" onclick="navigate('screen-trails')">← Voltar</button>
+      <div class="topbar-icons">
+        <button class="icon-btn" onclick="showToast('Trilha compartilhada!')">↗️</button>
+      </div>
+    </div>
+    <div class="scroll-content">
+      <div class="detail-hero" id="trail-hero" style="height:180px;font-size:70px;background:linear-gradient(135deg,#8B1A1A,#c0392b)">🏛️</div>
+      <div class="detail-content">
+        <div class="detail-title" id="trail-detail-title">Centro Histórico de São Paulo</div>
+        <div class="detail-subtitle">
+          <span>📍 5 paradas</span><span>⏱️ ~2h</span><span>🥾 2,1 km</span>
+        </div>
+        <div class="detail-desc">Explore os marcos históricos do coração da cidade, da Praça da Sé ao Vale do Anhangabaú. Uma jornada pelo nascimento e crescimento de São Paulo.</div>
+        <div class="action-buttons">
+          <button class="btn btn-primary" onclick="showToast('Iniciando trilha...')">▶️ Iniciar Trilha</button>
+          <button class="btn btn-outline" onclick="navigate('screen-quiz')">🎯 Quiz</button>
+        </div>
+        <h3 style="font-size:15px;font-weight:700;margin-bottom:12px">Paradas da Trilha</h3>
+        <div id="trail-stops">
+          <div class="selected-item" onclick="openDetail(0)">
+            <div class="selected-item-emoji">🚂</div>
+            <div style="flex:1"><div class="selected-item-name">Estação da Luz</div><div style="font-size:11px;color:var(--text-light)">📷 15 fotos · 📄 2 docs</div></div>
+            <span>›</span>
+          </div>
+          <div class="selected-item" onclick="openDetail(2)">
+            <div class="selected-item-emoji">🎨</div>
+            <div style="flex:1"><div class="selected-item-name">Pinacoteca do Estado</div><div style="font-size:11px;color:var(--text-light)">🖼️ 8 obras · 📄 5 docs</div></div>
+            <span>›</span>
+          </div>
+          <div class="selected-item" onclick="openDetail(3)">
+            <div class="selected-item-emoji">⛪</div>
+            <div style="flex:1"><div class="selected-item-name">Largo São Bento</div><div style="font-size:11px;color:var(--text-light)">📷 10 fotos · 🎵 2 áudios</div></div>
+            <span>›</span>
+          </div>
+          <div class="selected-item" onclick="openDetail(4)">
+            <div class="selected-item-emoji">🎭</div>
+            <div style="flex:1"><div class="selected-item-name">Teatro Municipal</div><div style="font-size:11px;color:var(--text-light)">🎬 2 vídeos · 📄 3 docs</div></div>
+            <span>›</span>
+          </div>
+          <div class="selected-item" onclick="openDetail(1)">
+            <div class="selected-item-emoji">🏛️</div>
+            <div style="flex:1"><div class="selected-item-name">Museu do Ipiranga</div><div style="font-size:11px;color:var(--text-light)">📷 22 fotos · 🎬 1 vídeo</div></div>
+            <span>›</span>
+          </div>
+        </div>
+        <div style="height:20px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SCREEN: CREATE TRAIL ========== -->
+  <div class="screen" id="screen-create-trail">
+    <div class="topbar">
+      <button class="back-btn" onclick="navigate('screen-trails')">← Cancelar</button>
+      <div class="topbar-logo" style="font-size:15px">Nova Trilha</div>
+      <div style="width:60px"></div>
+    </div>
+    <div class="scroll-content">
+      <div style="padding:16px">
+        <div class="form-group">
+          <label class="form-label">Nome da Trilha *</label>
+          <input class="form-input" type="text" id="trail-name" placeholder="Ex: Memórias do Bairro da Luz">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Descrição</label>
+          <textarea class="form-input" id="trail-desc" placeholder="Descreva o percurso e o tema da trilha..."></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tema</label>
+          <div class="chips-scroll" style="padding:0;flex-wrap:wrap;gap:8px;overflow:visible">
+            <div class="chip" id="chip-historico" onclick="selectTheme('historico')">🏛️ Histórico</div>
+            <div class="chip" id="chip-cultural" onclick="selectTheme('cultural')">🎨 Cultural</div>
+            <div class="chip" id="chip-natural" onclick="selectTheme('natural')">🌿 Natural</div>
+            <div class="chip" id="chip-religioso" onclick="selectTheme('religioso')">⛪ Religioso</div>
+            <div class="chip" id="chip-arte" onclick="selectTheme('arte')">🖼️ Arte</div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Conteúdos Selecionados</label>
+          <div id="selected-items-list">
+            <div class="selected-item" id="item-estacao">
+              <div class="selected-item-emoji">🚂</div>
+              <div class="selected-item-name">Estação da Luz</div>
+              <span class="drag-handle">⠿</span>
+              <button class="remove-item" onclick="removeItem('item-estacao')">✕</button>
+            </div>
+            <div class="selected-item" id="item-pinacoteca">
+              <div class="selected-item-emoji">🎨</div>
+              <div class="selected-item-name">Pinacoteca do Estado</div>
+              <span class="drag-handle">⠿</span>
+              <button class="remove-item" onclick="removeItem('item-pinacoteca')">✕</button>
+            </div>
+          </div>
+          <button class="btn btn-outline" style="width:100%;margin-top:8px;justify-content:center" onclick="showAddContentModal()">
+            🔍 Buscar e adicionar conteúdo
+          </button>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-outline btn-full" onclick="saveTrail('rascunho')">💾 Salvar Rascunho</button>
+          <button class="btn btn-primary btn-full" onclick="saveTrail('publicar')">🌐 Publicar</button>
+        </div>
+        <div style="height:20px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SCREEN: QUIZ ========== -->
+  <div class="screen" id="screen-quiz">
+    <div class="topbar">
+      <button class="back-btn" onclick="goBack()">← Sair</button>
+      <div class="topbar-logo" style="font-size:15px">Quiz Histórico</div>
+      <div style="width:60px"></div>
+    </div>
+    <div class="quiz-header">
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" id="quiz-progress" style="width:40%"></div>
+      </div>
+      <div class="quiz-meta">
+        <span id="quiz-counter">Pergunta 2 de 5</span>
+        <div class="score-badge">⭐ <span id="quiz-score">200</span> pts</div>
+      </div>
+    </div>
+    <div class="scroll-content">
+      <div class="quiz-body">
+        <div class="quiz-question" id="quiz-question">
+          Em que ano foi inaugurada a Estação da Luz em São Paulo?
+        </div>
+        <div id="quiz-options">
+          <div class="quiz-option" onclick="selectOption(this, false)">
+            <div class="option-letter">A</div>1888
+          </div>
+          <div class="quiz-option" onclick="selectOption(this, false)">
+            <div class="option-letter">B</div>1895
+          </div>
+          <div class="quiz-option" onclick="selectOption(this, true)">
+            <div class="option-letter">C</div>1901
+          </div>
+          <div class="quiz-option" onclick="selectOption(this, false)">
+            <div class="option-letter">D</div>1912
+          </div>
+        </div>
+        <div class="quiz-feedback" id="quiz-feedback"></div>
+      </div>
+    </div>
+    <div style="padding:16px;background:var(--white);border-top:1px solid var(--border)">
+      <button class="btn btn-primary btn-full" id="quiz-next-btn" onclick="nextQuestion()" disabled style="opacity:0.5">
+        Próxima pergunta →
+      </button>
+    </div>
+  </div>
+
+  <!-- ========== SCREEN: QUIZ RESULT ========== -->
+  <div class="screen" id="screen-quiz-result">
+    <div class="topbar">
+      <button class="back-btn" onclick="navigate('screen-home')">← Início</button>
+      <div class="topbar-logo" style="font-size:15px">Resultado</div>
+      <div style="width:60px"></div>
+    </div>
+    <div class="scroll-content">
+      <div class="result-screen">
+        <div class="result-emoji" id="result-emoji">🏆</div>
+        <div class="result-title" id="result-title">Excelente!</div>
+        <div class="result-score" id="result-score">850 pts</div>
+        <div class="result-desc" id="result-desc">
+          Você acertou 4 de 5 perguntas sobre a história de São Paulo. Continue explorando para aprender mais!
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;width:100%">
+          <button class="btn btn-primary btn-full" onclick="restartQuiz()">🔄 Tentar novamente</button>
+          <button class="btn btn-outline btn-full" onclick="navigate('screen-trails')">🥾 Ver mais trilhas</button>
+        </div>
+        <div style="background:var(--white);border-radius:16px;padding:16px;width:100%;border:1px solid var(--border)">
+          <div style="font-size:14px;font-weight:700;margin-bottom:12px;text-align:left">🎯 Conquistas desbloqueadas</div>
+          <div style="display:flex;gap:12px;justify-content:center">
+            <div style="text-align:center"><div style="font-size:32px">🏛️</div><div style="font-size:11px;color:var(--text-light);margin-top:4px">Historiador</div></div>
+            <div style="text-align:center"><div style="font-size:32px">⭐</div><div style="font-size:11px;color:var(--text-light);margin-top:4px">Pontuador</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SCREEN: SUBMIT STORY ========== -->
+  <div class="screen" id="screen-submit">
+    <div class="topbar">
+      <div class="topbar-logo"><span>➕</span> Enviar Relato</div>
+    </div>
+    <div class="scroll-content">
+      <div style="padding:16px">
+        <div class="tab-switch">
+          <button class="tab-btn" onclick="switchStoryTab('text', this)">📝 Texto</button>
+          <button class="tab-btn active" onclick="switchStoryTab('audio', this)">🎙️ Áudio</button>
+        </div>
+
+        <div id="story-text-tab" style="display:none">
+          <div class="form-group">
+            <label class="form-label">Seu relato *</label>
+            <textarea class="form-input" id="story-text" style="height:140px" placeholder="Conte sua memória, experiência ou história relacionada a um local..."></textarea>
+          </div>
+        </div>
+
+        <div id="story-audio-tab">
+          <div class="audio-recorder">
+            <div class="audio-waveform" id="waveform">
+              <div class="wave-bar" style="height:6px;animation-delay:0s"></div>
+              <div class="wave-bar" style="height:6px;animation-delay:0.1s"></div>
+              <div class="wave-bar" style="height:6px;animation-delay:0.2s"></div>
+              <div class="wave-bar" style="height:6px;animation-delay:0.3s"></div>
+              <div class="wave-bar" style="height:6px;animation-delay:0.4s"></div>
+              <div class="wave-bar" style="height:6px;animation-delay:0.5s"></div>
+              <div class="wave-bar" style="height:6px;animation-delay:0.6s"></div>
+              <div class="wave-bar" style="height:6px;animation-delay:0.7s"></div>
+              <div class="wave-bar" style="height:6px;animation-delay:0.8s"></div>
+              <div class="wave-bar" style="height:6px;animation-delay:0.9s"></div>
+              <div class="wave-bar" style="height:6px;animation-delay:1.0s"></div>
+              <div class="wave-bar" style="height:6px;animation-delay:1.1s"></div>
+            </div>
+            <div class="record-time" id="record-time">00:00</div>
+            <button class="record-btn" id="record-btn" onclick="toggleRecording()">🎙️</button>
+            <div style="font-size:13px;color:var(--text-light)" id="record-status">Pressione para gravar</div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Local relacionado</label>
+          <div class="search-input-wrap" style="border-radius:10px;background:var(--white);border:1.5px solid var(--border)">
+            <span>📍</span>
+            <input type="text" id="story-location" class="form-input" style="border:none;padding:0" placeholder="Vincular a um local do mapa...">
+          </div>
+          <div id="location-suggestions" style="display:none;background:var(--white);border:1px solid var(--border);border-radius:10px;margin-top:4px">
+            <div class="search-result-item" onclick="selectLocation('Estação da Luz')" style="border-radius:10px 10px 0 0">
+              <div class="search-result-emoji">🚂</div>
+              <div class="search-result-info"><div class="search-result-name">Estação da Luz</div></div>
+            </div>
+            <div class="search-result-item" onclick="selectLocation('Pinacoteca do Estado')" style="border-radius:0 0 10px 10px">
+              <div class="search-result-emoji">🎨</div>
+              <div class="search-result-info"><div class="search-result-name">Pinacoteca do Estado</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Título do relato</label>
+          <input class="form-input" type="text" id="story-title" placeholder="Um breve título para o seu relato">
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-outline btn-full" onclick="previewStory()">👁️ Prévia</button>
+          <button class="btn btn-primary btn-full" onclick="submitStory()">📤 Enviar</button>
+        </div>
+        <div style="margin-top:12px;padding:12px;background:#fff3cd;border-radius:10px;font-size:12px;color:#856404">
+          ℹ️ Seu relato será revisado antes de ser publicado no acervo. O processo pode levar até 48 horas.
+        </div>
+        <div style="height:20px"></div>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <button class="nav-item" onclick="navigate('screen-home')"><span class="nav-icon">🏠</span>Início</button>
+      <button class="nav-item" onclick="navigate('screen-map')"><span class="nav-icon">🗺️</span>Mapa</button>
+      <button class="nav-item" onclick="navigate('screen-trails')"><span class="nav-icon">🥾</span>Trilhas</button>
+      <button class="nav-item active" onclick="navigate('screen-submit')"><span class="nav-icon">➕</span>Relato</button>
+      <button class="nav-item" onclick="navigate('screen-profile')"><span class="nav-icon">👤</span>Perfil</button>
+    </div>
+  </div>
+
+  <!-- ========== SCREEN: PROFILE ========== -->
+  <div class="screen" id="screen-profile">
+    <div class="topbar">
+      <div class="topbar-logo"><span>👤</span> Meu Perfil</div>
+      <div class="topbar-icons">
+        <button class="icon-btn" onclick="showToast('Configurações')">⚙️</button>
+      </div>
+    </div>
+    <div class="scroll-content">
+      <div class="profile-header">
+        <div class="profile-avatar">👤</div>
+        <div class="profile-name">Visitante</div>
+        <div class="profile-type">Explorador · Membro desde 2026</div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-item"><div class="stat-number">12</div><div class="stat-label">Trilhas</div></div>
+        <div class="stat-item"><div class="stat-number">4</div><div class="stat-label">Relatos</div></div>
+        <div class="stat-item"><div class="stat-number">850</div><div class="stat-label">Pontos</div></div>
+        <div class="stat-item"><div class="stat-number">7</div><div class="stat-label">Conquistas</div></div>
+      </div>
+      <div style="padding:16px 16px 8px">
+        <div style="font-size:15px;font-weight:700;margin-bottom:10px">Conquistas</div>
+        <div class="achievements-grid">
+          <div class="achievement"><div class="achievement-icon">🏛️</div><div class="achievement-name">Historiador</div></div>
+          <div class="achievement"><div class="achievement-icon">🗺️</div><div class="achievement-name">Explorador</div></div>
+          <div class="achievement"><div class="achievement-icon">🎙️</div><div class="achievement-name">Narrador</div></div>
+          <div class="achievement"><div class="achievement-icon">⭐</div><div class="achievement-name">100 Pontos</div></div>
+          <div class="achievement"><div class="achievement-icon">🏆</div><div class="achievement-name">Quiz Master</div></div>
+          <div class="achievement" style="opacity:0.3"><div class="achievement-icon">🔒</div><div class="achievement-name">Em breve</div></div>
+          <div class="achievement" style="opacity:0.3"><div class="achievement-icon">🔒</div><div class="achievement-name">Em breve</div></div>
+          <div class="achievement" style="opacity:0.3"><div class="achievement-icon">🔒</div><div class="achievement-name">Em breve</div></div>
+        </div>
+      </div>
+      <div style="padding:8px 16px;font-size:15px;font-weight:700">Trilhas Salvas</div>
+      <div class="trail-list-card" onclick="openTrailDetail(0)" style="margin:0 16px 8px">
+        <div class="trail-list-emoji" style="background:linear-gradient(135deg,#8B1A1A,#c0392b)">🏛️</div>
+        <div class="trail-list-info">
+          <div class="trail-list-name">Centro Histórico de SP</div>
+          <div class="trail-list-meta"><span class="tag">📍 5 paradas</span><span class="tag">Salva</span></div>
+        </div>
+      </div>
+      <div style="background:var(--white);margin-top:12px;border-top:1px solid var(--border)">
+        <div class="menu-item" onclick="showToast('Meus relatos')">
+          <span class="menu-item-icon">📝</span>
+          <span class="menu-item-text">Meus Relatos</span>
+          <span class="menu-item-arrow">›</span>
+        </div>
+        <div class="menu-item" onclick="navigate('screen-quiz')">
+          <span class="menu-item-icon">🎯</span>
+          <span class="menu-item-text">Histórico de Quizzes</span>
+          <span class="menu-item-arrow">›</span>
+        </div>
+        <div class="menu-item" onclick="showToast('Configurações de notificação')">
+          <span class="menu-item-icon">🔔</span>
+          <span class="menu-item-text">Notificações</span>
+          <span class="menu-item-arrow">›</span>
+        </div>
+        <div class="menu-item" onclick="showToast('Configurações')">
+          <span class="menu-item-icon">⚙️</span>
+          <span class="menu-item-text">Configurações</span>
+          <span class="menu-item-arrow">›</span>
+        </div>
+        <div class="menu-item" onclick="showToast('Sobre o ConectaMemória')">
+          <span class="menu-item-icon">ℹ️</span>
+          <span class="menu-item-text">Sobre o ConectaMemória</span>
+          <span class="menu-item-arrow">›</span>
+        </div>
+      </div>
+      <div style="height:20px"></div>
+    </div>
+    <div class="bottom-nav">
+      <button class="nav-item" onclick="navigate('screen-home')"><span class="nav-icon">🏠</span>Início</button>
+      <button class="nav-item" onclick="navigate('screen-map')"><span class="nav-icon">🗺️</span>Mapa</button>
+      <button class="nav-item" onclick="navigate('screen-trails')"><span class="nav-icon">🥾</span>Trilhas</button>
+      <button class="nav-item" onclick="navigate('screen-submit')"><span class="nav-icon">➕</span>Relato</button>
+      <button class="nav-item active" onclick="navigate('screen-profile')"><span class="nav-icon">👤</span>Perfil</button>
+    </div>
+  </div>
+
+  <!-- ========== SCREEN: SEARCH ========== -->
+  <div class="screen" id="screen-search">
+    <div class="topbar">
+      <button class="back-btn" onclick="goBack()">← Voltar</button>
+      <div style="flex:1;margin:0 8px">
+        <div class="search-input-wrap" style="background:var(--bg)">
+          <span>🔍</span>
+          <input type="text" id="search-input" placeholder="Buscar locais, trilhas, relatos..." autofocus oninput="performSearch(this.value)">
+        </div>
+      </div>
+    </div>
+    <div class="filter-bar">
+      <div class="filter-chip active" onclick="setSearchFilter(this,'todos')">Todos</div>
+      <div class="filter-chip" onclick="setSearchFilter(this,'locais')">📍 Locais</div>
+      <div class="filter-chip" onclick="setSearchFilter(this,'trilhas')">🥾 Trilhas</div>
+      <div class="filter-chip" onclick="setSearchFilter(this,'relatos')">📝 Relatos</div>
+    </div>
+    <div class="scroll-content" id="search-results">
+      <div style="padding:20px;text-align:center;color:var(--text-light)">
+        <div style="font-size:40px;margin-bottom:12px">🔍</div>
+        <div style="font-size:14px">Digite para buscar locais históricos, trilhas e relatos da comunidade</div>
+      </div>
+      <div style="padding:16px 16px 8px;font-size:13px;font-weight:600;color:var(--text-light)">Buscas recentes</div>
+      <div class="search-result-item" onclick="openDetail(0)"><div class="search-result-emoji">🚂</div><div class="search-result-info"><div class="search-result-name">Estação da Luz</div><div class="search-result-type">📍 Local histórico</div></div></div>
+      <div class="search-result-item" onclick="openTrailDetail(3)"><div class="search-result-emoji">🎨</div><div class="search-result-info"><div class="search-result-name">Arte & Cultura Paulistana</div><div class="search-result-type">🥾 Trilha · 6 paradas</div></div></div>
+      <div style="padding:16px 16px 8px;font-size:13px;font-weight:600;color:var(--text-light)">Populares</div>
+      <div class="search-result-item" onclick="openDetail(2)"><div class="search-result-emoji">🎨</div><div class="search-result-info"><div class="search-result-name">Pinacoteca do Estado</div><div class="search-result-type">📍 Local histórico</div></div></div>
+      <div class="search-result-item" onclick="openDetail(4)"><div class="search-result-emoji">🎭</div><div class="search-result-info"><div class="search-result-name">Teatro Municipal</div><div class="search-result-type">📍 Local histórico</div></div></div>
+      <div class="search-result-item" onclick="openDetail(1)"><div class="search-result-emoji">🏛️</div><div class="search-result-info"><div class="search-result-name">Museu do Ipiranga</div><div class="search-result-type">📍 Local histórico</div></div></div>
+      <div class="search-result-item" onclick="openTrailDetail(0)"><div class="search-result-emoji">🏛️</div><div class="search-result-info"><div class="search-result-name">Centro Histórico de SP</div><div class="search-result-type">🥾 Trilha · 5 paradas</div></div></div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <!-- MODAL: Add to Trail -->
+  <div class="modal-overlay" id="modal-add-trail">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-title">Adicionar à trilha</div>
+      <div class="content-item" onclick="addToTrailAction('Centro Histórico')">
+        <div class="content-item-emoji">🏛️</div>
+        <div class="content-item-info">
+          <div class="content-item-name">Centro Histórico de SP</div>
+          <div class="content-item-type">5 itens · Sua trilha</div>
+        </div>
+        <span>›</span>
+      </div>
+      <div class="content-item" onclick="addToTrailAction('Arte & Cultura')">
+        <div class="content-item-emoji">🎨</div>
+        <div class="content-item-info">
+          <div class="content-item-name">Arte & Cultura Paulistana</div>
+          <div class="content-item-type">6 itens · Sua trilha</div>
+        </div>
+        <span>›</span>
+      </div>
+      <div class="content-item" onclick="navigate('screen-create-trail');closeModal('modal-add-trail')">
+        <div class="content-item-emoji">➕</div>
+        <div class="content-item-info">
+          <div class="content-item-name">Criar nova trilha</div>
+          <div class="content-item-type">Adicionar a uma nova trilha</div>
+        </div>
+        <span>›</span>
+      </div>
+      <button class="btn btn-outline btn-full" style="margin-top:12px" onclick="closeModal('modal-add-trail')">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- MODAL: Add Content to Trail -->
+  <div class="modal-overlay" id="modal-add-content">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-title">Adicionar conteúdo</div>
+      <div class="content-item">
+        <input type="checkbox" id="chk-estacao" checked>
+        <div class="content-item-emoji">🚂</div>
+        <div class="content-item-info"><div class="content-item-name">Estação da Luz</div><div class="content-item-type">📍 Local · 15 fotos</div></div>
+      </div>
+      <div class="content-item">
+        <input type="checkbox" id="chk-pinacoteca" checked>
+        <div class="content-item-emoji">🎨</div>
+        <div class="content-item-info"><div class="content-item-name">Pinacoteca do Estado</div><div class="content-item-type">📍 Local · 8 obras</div></div>
+      </div>
+      <div class="content-item">
+        <input type="checkbox" id="chk-sao-bento">
+        <div class="content-item-emoji">⛪</div>
+        <div class="content-item-info"><div class="content-item-name">Largo São Bento</div><div class="content-item-type">📍 Local · 10 fotos</div></div>
+      </div>
+      <div class="content-item">
+        <input type="checkbox" id="chk-teatro">
+        <div class="content-item-emoji">🎭</div>
+        <div class="content-item-info"><div class="content-item-name">Teatro Municipal</div><div class="content-item-type">📍 Local · 2 vídeos</div></div>
+      </div>
+      <div class="content-item">
+        <input type="checkbox" id="chk-ipiranga">
+        <div class="content-item-emoji">🏛️</div>
+        <div class="content-item-info"><div class="content-item-name">Museu do Ipiranga</div><div class="content-item-type">📍 Local · 22 fotos</div></div>
+      </div>
+      <button class="btn btn-primary btn-full" style="margin-top:12px" onclick="confirmAddContent()">✓ Confirmar seleção</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ====== DATA ======
+const places = [
+  { id:0, name:'Estação da Luz', emoji:'🚂', location:'Luz, São Paulo', type:'Histórico', desc:'Inaugurada em 1901, a Estação da Luz é um dos mais importantes marcos arquitetônicos de São Paulo. Construída em ferro e tijolinho inglês, serviu como principal terminal ferroviário da cidade por décadas, conectando São Paulo ao litoral e ao interior.', bg:'linear-gradient(135deg,#667eea,#764ba2)', fotos:15, audios:3, docs:2, videos:1 },
+  { id:1, name:'Museu do Ipiranga', emoji:'🏛️', location:'Ipiranga, São Paulo', type:'Histórico', desc:'O Museu do Ipiranga, também conhecido como Museu Paulista, é um museu histórico fundado em 1894. Localizado no Parque da Independência, o edifício neoclássico guarda um vasto acervo sobre a história do Brasil.', bg:'linear-gradient(135deg,#f093fb,#f5576c)', fotos:22, audios:2, docs:8, videos:1 },
+  { id:2, name:'Pinacoteca do Estado', emoji:'🎨', location:'Luz, São Paulo', type:'Cultural', desc:'Fundada em 1905, a Pinacoteca do Estado de São Paulo é o museu de artes visuais mais antigo da cidade. Seu acervo reúne obras que vão do século XIX à arte contemporânea, com destaque para a arte brasileira.', bg:'linear-gradient(135deg,#4facfe,#00f2fe)', fotos:8, audios:0, docs:5, videos:2 },
+  { id:3, name:'Largo São Bento', emoji:'⛪', location:'Centro, São Paulo', type:'Religioso', desc:'O Mosteiro de São Bento é um dos mais antigos de São Paulo, fundado em 1598. A Basílica Menor, com sua fachada neo-românica, domina o Largo São Bento e é um importante ponto de devoção e história na cidade.', bg:'linear-gradient(135deg,#43e97b,#38f9d7)', fotos:10, audios:2, docs:3, videos:0 },
+  { id:4, name:'Teatro Municipal', emoji:'🎭', location:'República, São Paulo', type:'Cultural', desc:'O Teatro Municipal de São Paulo é considerado um dos maiores e mais importantes teatros da América Latina. Inaugurado em 1911, é um exemplar do ecletismo europeu e símbolo da Belle Époque paulistana.', bg:'linear-gradient(135deg,#fa709a,#fee140)', fotos:12, audios:1, docs:4, videos:2 },
+  { id:5, name:'Casa das Rosas', emoji:'🌹', location:'Paraíso, São Paulo', type:'Cultural', desc:'A Casa das Rosas é um casarão do início do século XX que hoje funciona como espaço cultural dedicado à poesia e às letras. Foi a residência de Ramos de Azevedo e está tombada pelo patrimônio histórico.', bg:'linear-gradient(135deg,#a18cd1,#fbc2eb)', fotos:7, audios:0, docs:2, videos:1 },
+];
+
+const quizQuestions = [
+  { q: 'Em que ano foi inaugurada a Estação da Luz em São Paulo?', options:['1888','1895','1901','1912'], correct:2 },
+  { q: 'Qual é o museu de artes visuais mais antigo de São Paulo?', options:['MASP','MAM','Pinacoteca do Estado','Museu de Arte Sacra'], correct:2 },
+  { q: 'O Museu do Ipiranga também é conhecido como:', options:['Museu Histórico','Museu Paulista','Museu Nacional','Museu do Brasil'], correct:1 },
+  { q: 'Em que ano foi fundado o Mosteiro de São Bento em São Paulo?', options:['1554','1598','1620','1650'], correct:1 },
+  { q: 'O Teatro Municipal de São Paulo foi inaugurado em:', options:['1900','1905','1911','1920'], correct:2 },
+];
+
+// ====== STATE ======
+let currentScreen = 'screen-home';
+let prevScreen = null;
+let quizIndex = 0;
+let quizScore = 0;
+let quizAnswered = false;
+let isRecording = false;
+let recordInterval = null;
+let recordSeconds = 0;
+let selectedTheme = null;
+let currentDetailId = 0;
+
+// ====== NAVIGATION ======
+function navigate(screenId) {
+  const cur = document.querySelector('.screen.active');
+  if (cur) cur.classList.remove('active');
+  prevScreen = currentScreen;
+  currentScreen = screenId;
+  const next = document.getElementById(screenId);
+  if (next) next.classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function goBack() {
+  if (prevScreen) navigate(prevScreen);
+  else navigate('screen-home');
+}
+
+// ====== DETAIL ======
+function openDetail(id) {
+  const p = places[id];
+  currentDetailId = id;
+  document.getElementById('detail-hero').textContent = p.emoji;
+  document.getElementById('detail-hero').style.background = p.bg;
+  document.getElementById('detail-title').textContent = p.name;
+  document.getElementById('detail-subtitle').innerHTML = `<span>📍 ${p.location}</span><span>🏛️ ${p.type}</span>`;
+  document.getElementById('detail-desc').textContent = p.desc;
+  // reset media tabs
+  document.querySelectorAll('.media-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.media-tab')[0].classList.add('active');
+  updateMediaPreview('fotos', p);
+  navigate('screen-detail');
+}
+
+function selectMediaTab(el, type) {
+  document.querySelectorAll('.media-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  updateMediaPreview(type, places[currentDetailId]);
+}
+
+function updateMediaPreview(type, p) {
+  const div = document.getElementById('media-preview');
+  const content = {
+    fotos: `<div style="font-size:40px;margin-bottom:8px">📷</div><div style="font-size:13px;color:var(--text-light)">${p.fotos} fotografias históricas disponíveis</div><div style="display:flex;gap:6px;margin-top:12px;justify-content:center;flex-wrap:wrap">${Array.from({length:Math.min(p.fotos,4)}).map((_,i)=>`<div style="width:60px;height:60px;border-radius:8px;background:linear-gradient(${i*90}deg,#667eea,#764ba2);display:flex;align-items:center;justify-content:center;font-size:24px">${p.emoji}</div>`).join('')}${p.fotos>4?`<div style="width:60px;height:60px;border-radius:8px;background:#f0f0f0;display:flex;align-items:center;justify-content:center;font-size:13px;color:#aaa">+${p.fotos-4}</div>`:''}</div>`,
+    audio: p.audios > 0 ? `<div style="font-size:40px;margin-bottom:8px">🎵</div><div style="font-size:13px;color:var(--text-light)">${p.audios} registros de áudio disponíveis</div><div style="margin-top:12px">${Array.from({length:p.audios}).map((_,i)=>`<div style="display:flex;align-items:center;gap:10px;padding:10px;background:var(--bg);border-radius:10px;margin-bottom:6px"><button style="width:36px;height:36px;border-radius:50%;background:var(--primary);color:white;border:none;cursor:pointer;font-size:14px" onclick="showToast('Reproduzindo áudio ${i+1}')">▶</button><div style="flex:1"><div style="font-size:13px;font-weight:600">Depoimento ${i+1}</div><div style="font-size:11px;color:var(--text-light)">~2:30 min</div></div></div>`).join('')}</div>` : `<div style="font-size:40px;margin-bottom:8px">🔇</div><div style="font-size:13px;color:var(--text-light)">Nenhum áudio disponível ainda</div>`,
+    docs: p.docs > 0 ? `<div style="font-size:40px;margin-bottom:8px">📄</div><div style="font-size:13px;color:var(--text-light)">${p.docs} documentos históricos</div><div style="margin-top:12px">${Array.from({length:p.docs}).map((_,i)=>`<div style="display:flex;align-items:center;gap:10px;padding:10px;background:var(--bg);border-radius:10px;margin-bottom:6px;cursor:pointer" onclick="showToast('Abrindo documento')"><span style="font-size:24px">📄</span><div style="flex:1"><div style="font-size:13px;font-weight:600">Documento Histórico ${i+1}</div><div style="font-size:11px;color:var(--text-light)">PDF · 1900-190${i}</div></div><span style="color:var(--primary)">Abrir</span></div>`).join('')}</div>` : `<div style="font-size:40px;margin-bottom:8px">📭</div><div style="font-size:13px;color:var(--text-light)">Nenhum documento disponível</div>`,
+    video: p.videos > 0 ? `<div style="font-size:40px;margin-bottom:8px">🎬</div><div style="font-size:13px;color:var(--text-light)">${p.videos} vídeos disponíveis</div><div style="margin-top:12px">${Array.from({length:p.videos}).map((_,i)=>`<div style="position:relative;border-radius:12px;overflow:hidden;background:linear-gradient(135deg,#2c3e50,#3498db);height:80px;display:flex;align-items:center;justify-content:center;margin-bottom:6px;cursor:pointer" onclick="showToast('Reproduzindo vídeo')"><div style="font-size:40px">▶️</div><div style="position:absolute;bottom:6px;left:10px;color:white;font-size:12px">Registro de arquivo ${i+1}</div></div>`).join('')}</div>` : `<div style="font-size:40px;margin-bottom:8px">📺</div><div style="font-size:13px;color:var(--text-light)">Nenhum vídeo disponível</div>`,
+  };
+  div.innerHTML = content[type] || content.fotos;
+}
+
+// ====== TRAILS ======
+const trailData = [
+  { name:'Centro Histórico de São Paulo', emoji:'🏛️', bg:'linear-gradient(135deg,#8B1A1A,#c0392b)' },
+  { name:'Parques e Memórias Verdes', emoji:'🌿', bg:'linear-gradient(135deg,#27ae60,#2ecc71)' },
+  { name:'Museu da Guerra', emoji:'⚔️', bg:'linear-gradient(135deg,#2c3e50,#3498db)' },
+  { name:'Arte & Cultura Paulistana', emoji:'🎨', bg:'linear-gradient(135deg,#9b59b6,#8e44ad)' },
+];
+
+function openTrailDetail(id) {
+  const t = trailData[id] || trailData[0];
+  document.getElementById('trail-hero').textContent = t.emoji;
+  document.getElementById('trail-hero').style.background = t.bg;
+  document.getElementById('trail-detail-title').textContent = t.name;
+  navigate('screen-trail-detail');
+}
+
+// ====== MAP FILTER ======
+function filterMap(el, type) {
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  showToast('Filtro: ' + (type === 'todos' ? 'Todos os locais' : type));
+}
+
+// ====== TRAIL CREATION ======
+function selectTheme(theme) {
+  document.querySelectorAll('[id^=chip-]').forEach(c => c.classList.remove('active'));
+  document.getElementById('chip-' + theme).classList.add('active');
+  selectedTheme = theme;
+}
+
+function removeItem(id) {
+  const el = document.getElementById(id);
+  if (el) { el.style.animation = 'none'; el.remove(); }
+  showToast('Item removido');
+}
+
+function showAddContentModal() {
+  document.getElementById('modal-add-content').classList.add('show');
+}
+
+function confirmAddContent() {
+  closeModal('modal-add-content');
+  showToast('Conteúdos atualizados!');
+}
+
+function saveTrail(mode) {
+  const name = document.getElementById('trail-name').value.trim();
+  if (!name) { showToast('⚠️ Insira um nome para a trilha'); return; }
+  showToast(mode === 'publicar' ? '🌐 Trilha publicada com sucesso!' : '💾 Rascunho salvo!');
+  setTimeout(() => navigate('screen-trails'), 1200);
+}
+
+// ====== QUIZ ======
+function setupQuiz() {
+  quizIndex = 0; quizScore = 0; quizAnswered = false;
+  loadQuestion();
+}
+
+function loadQuestion() {
+  const q = quizQuestions[quizIndex];
+  const total = quizQuestions.length;
+  document.getElementById('quiz-question').textContent = q.q;
+  document.getElementById('quiz-counter').textContent = `Pergunta ${quizIndex + 1} de ${total}`;
+  document.getElementById('quiz-score').textContent = quizScore;
+  document.getElementById('quiz-progress').style.width = `${((quizIndex) / total) * 100}%`;
+  const letters = ['A','B','C','D'];
+  const optDiv = document.getElementById('quiz-options');
+  optDiv.innerHTML = q.options.map((opt, i) =>
+    `<div class="quiz-option" onclick="selectOption(this, ${i === q.correct})">
+      <div class="option-letter">${letters[i]}</div>${opt}
+    </div>`
+  ).join('');
+  document.getElementById('quiz-feedback').className = 'quiz-feedback';
+  document.getElementById('quiz-feedback').textContent = '';
+  const btn = document.getElementById('quiz-next-btn');
+  btn.disabled = true; btn.style.opacity = '0.5';
+  btn.textContent = quizIndex < quizQuestions.length - 1 ? 'Próxima pergunta →' : 'Ver resultado';
+  quizAnswered = false;
+}
+
+function selectOption(el, isCorrect) {
+  if (quizAnswered) return;
+  quizAnswered = true;
+  document.querySelectorAll('.quiz-option').forEach(o => o.classList.add('disabled'));
+  const fb = document.getElementById('quiz-feedback');
+  if (isCorrect) {
+    el.classList.add('correct');
+    quizScore += 200;
+    document.getElementById('quiz-score').textContent = quizScore;
+    fb.textContent = '✅ Correto! Excelente conhecimento histórico!';
+    fb.className = 'quiz-feedback correct show';
+  } else {
+    el.classList.add('wrong');
+    const q = quizQuestions[quizIndex];
+    const correct = el.parentElement.querySelectorAll('.quiz-option')[q.correct];
+    if (correct) correct.classList.add('correct');
+    fb.textContent = '❌ Incorreto. A resposta certa foi destacada.';
+    fb.className = 'quiz-feedback wrong show';
+  }
+  const btn = document.getElementById('quiz-next-btn');
+  btn.disabled = false; btn.style.opacity = '1';
+}
+
+function nextQuestion() {
+  quizIndex++;
+  if (quizIndex >= quizQuestions.length) {
+    showQuizResult();
+  } else {
+    loadQuestion();
+  }
+}
+
+function showQuizResult() {
+  const pct = quizScore / (quizQuestions.length * 200);
+  let emoji, title, desc;
+  if (pct >= 0.8) { emoji='🏆'; title='Excelente!'; desc=`Você acertou ${Math.round(pct * quizQuestions.length)} de ${quizQuestions.length} perguntas. Você é um verdadeiro conhecedor da história de São Paulo!`; }
+  else if (pct >= 0.5) { emoji='👍'; title='Muito bem!'; desc=`Você acertou ${Math.round(pct * quizQuestions.length)} de ${quizQuestions.length} perguntas. Continue explorando para aprender mais!`; }
+  else { emoji='📚'; title='Continue estudando!'; desc=`Você acertou ${Math.round(pct * quizQuestions.length)} de ${quizQuestions.length} perguntas. Explore mais trilhas e tente novamente!`; }
+  document.getElementById('result-emoji').textContent = emoji;
+  document.getElementById('result-title').textContent = title;
+  document.getElementById('result-score').textContent = quizScore + ' pts';
+  document.getElementById('result-desc').textContent = desc;
+  navigate('screen-quiz-result');
+}
+
+function restartQuiz() {
+  navigate('screen-quiz');
+  setupQuiz();
+}
+
+// ====== SUBMIT STORY ======
+function switchStoryTab(tab, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('story-text-tab').style.display = tab === 'text' ? 'block' : 'none';
+  document.getElementById('story-audio-tab').style.display = tab === 'audio' ? 'block' : 'none';
+}
+
+function toggleRecording() {
+  const btn = document.getElementById('record-btn');
+  const status = document.getElementById('record-status');
+  const bars = document.querySelectorAll('.wave-bar');
+  isRecording = !isRecording;
+  if (isRecording) {
+    btn.classList.add('recording');
+    btn.textContent = '⏹️';
+    status.textContent = 'Gravando... (toque para parar)';
+    recordSeconds = 0;
+    bars.forEach(b => b.classList.add('active'));
+    recordInterval = setInterval(() => {
+      recordSeconds++;
+      const m = String(Math.floor(recordSeconds/60)).padStart(2,'0');
+      const s = String(recordSeconds%60).padStart(2,'0');
+      document.getElementById('record-time').textContent = `${m}:${s}`;
+      bars.forEach(b => b.style.height = (Math.random() * 30 + 6) + 'px');
+    }, 1000);
+  } else {
+    btn.classList.remove('recording');
+    btn.textContent = '🎙️';
+    status.textContent = `Áudio gravado (${document.getElementById('record-time').textContent}) · Toque para regravar`;
+    clearInterval(recordInterval);
+    bars.forEach(b => { b.classList.remove('active'); b.style.height = '6px'; });
+  }
+}
+
+const locationInput = document.getElementById('story-location');
+if (locationInput) {
+  locationInput.addEventListener('input', function() {
+    document.getElementById('location-suggestions').style.display = this.value.length > 0 ? 'block' : 'none';
+  });
+}
+
+function selectLocation(name) {
+  document.getElementById('story-location').value = name;
+  document.getElementById('location-suggestions').style.display = 'none';
+}
+
+function previewStory() {
+  const title = document.getElementById('story-title').value || 'Sem título';
+  const loc = document.getElementById('story-location').value || 'Sem local';
+  showToast(`Prévia: "${title}" · ${loc}`);
+}
+
+function submitStory() {
+  if (isRecording) { toggleRecording(); }
+  showToast('📤 Relato enviado para moderação!');
+  setTimeout(() => { navigate('screen-home'); }, 1500);
+}
+
+// ====== COMMENTS ======
+function addComment() {
+  const input = document.getElementById('comment-input');
+  const text = input.value.trim();
+  if (!text) return;
+  const container = input.closest('.stories-section');
+  const addCommentDiv = input.closest('.add-comment');
+  const card = document.createElement('div');
+  card.className = 'story-card';
+  card.innerHTML = `<div class="story-author"><div class="avatar" style="background:linear-gradient(135deg,#3498db,#2980b9)">V</div><div class="author-info"><div class="name">Você</div><div class="time">Agora mesmo</div></div></div><div class="story-text">${text}</div>`;
+  container.insertBefore(card, addCommentDiv);
+  input.value = '';
+  showToast('Comentário adicionado!');
+}
+
+// ====== MODAL ======
+function addToTrailModal() {
+  document.getElementById('modal-add-trail').classList.add('show');
+}
+
+function addToTrailAction(trailName) {
+  closeModal('modal-add-trail');
+  showToast(`✅ Adicionado à trilha "${trailName}"`);
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('show');
+}
+
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('show'); });
+});
+
+// ====== SEARCH ======
+const allItems = [
+  ...places.map(p => ({ name: p.name, emoji: p.emoji, type: '📍 Local histórico', action: () => openDetail(p.id) })),
+  ...trailData.map((t, i) => ({ name: t.name, emoji: t.emoji, type: `🥾 Trilha`, action: () => openTrailDetail(i) })),
+];
+
+function performSearch(query) {
+  const container = document.getElementById('search-results');
+  if (!query.trim()) {
+    container.innerHTML = `<div style="padding:20px;text-align:center;color:var(--text-light)"><div style="font-size:40px;margin-bottom:12px">🔍</div><div style="font-size:14px">Digite para buscar locais históricos, trilhas e relatos</div></div><div style="padding:16px 16px 8px;font-size:13px;font-weight:600;color:var(--text-light)">Buscas recentes</div><div class="search-result-item" onclick="openDetail(0)"><div class="search-result-emoji">🚂</div><div class="search-result-info"><div class="search-result-name">Estação da Luz</div><div class="search-result-type">📍 Local histórico</div></div></div>`;
+    return;
+  }
+  const results = allItems.filter(item => item.name.toLowerCase().includes(query.toLowerCase()));
+  if (!results.length) {
+    container.innerHTML = `<div style="padding:40px;text-align:center;color:var(--text-light)"><div style="font-size:40px;margin-bottom:12px">🔎</div><div>Nenhum resultado para "${query}"</div></div>`;
+    return;
+  }
+  container.innerHTML = `<div style="padding:12px 16px 4px;font-size:13px;color:var(--text-light)">${results.length} resultado(s)</div>` +
+    results.map((r, i) => `<div class="search-result-item" onclick="searchSelect(${i})"><div class="search-result-emoji">${r.emoji}</div><div class="search-result-info"><div class="search-result-name">${r.name}</div><div class="search-result-type">${r.type}</div></div></div>`).join('');
+  window._searchResults = results;
+}
+
+function searchSelect(i) {
+  if (window._searchResults && window._searchResults[i]) {
+    window._searchResults[i].action();
+  }
+}
+
+function setSearchFilter(el, type) {
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ====== TOAST ======
+let toastTimeout;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ====== CHIP FILTER (HOME) ======
+document.querySelectorAll('#screen-home .chip').forEach(chip => {
+  chip.addEventListener('click', function() {
+    document.querySelectorAll('#screen-home .chip').forEach(c => c.classList.remove('active'));
+    this.classList.add('active');
+    showToast('Filtro: ' + this.textContent);
+  });
+});
+
+// ====== INIT ======
+setupQuiz();
+</script>
+</body>
+</html>
